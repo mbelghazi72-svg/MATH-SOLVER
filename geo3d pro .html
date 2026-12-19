@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Géométrie 3D — Solides</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0b0d12;--surface:#13161f;--surface2:#1a1e2a;--border:#252b3d;
+  --accent:#5c9eff;--green:#4ecb8d;--orange:#f5a623;--pink:#e87bb0;
+  --yellow:#f5e642;--teal:#43d9c5;--red:#ff6b6b;
+  --text:#dde3f5;--muted:#6272a4;
+  --mono:'Space Mono',monospace;--ui:'DM Sans',sans-serif;
+}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);display:flex;flex-direction:column;}
+
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 18px;border-bottom:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;gap:12px;
+}
+.logo{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--accent);display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.logo svg{width:20px;height:20px;flex-shrink:0;}
+
+.solid-tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1;justify-content:center;}
+.stab{
+  padding:5px 13px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-family:var(--ui);font-size:11px;font-weight:500;
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.stab:hover{border-color:var(--accent);color:var(--accent);}
+.stab.active{background:var(--accent);border-color:var(--accent);color:#0b0d12;font-weight:700;}
+
+.main{display:flex;flex:1;overflow:hidden;}
+
+#cv{flex:1;position:relative;cursor:grab;}
+#cv:active{cursor:grabbing;}
+#cv canvas{display:block;}
+
+.axes-legend{position:absolute;top:10px;left:10px;display:flex;gap:10px;font-family:var(--mono);font-size:10px;pointer-events:none;}
+.ax{display:flex;align-items:center;gap:4px;}
+.axbar{width:12px;height:2px;border-radius:1px;}
+
+.sidebar{
+  width:270px;background:var(--surface);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;
+}
+.ss{padding:14px;border-bottom:1px solid var(--border);}
+.st{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+
+/* Param inputs */
+.param-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.param-label{font-size:12px;color:var(--accent);min-width:22px;font-family:var(--mono);font-weight:700;}
+.param-name{font-size:11px;color:var(--muted);flex:1;}
+.param-input{
+  width:72px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;
+  color:var(--text);font-family:var(--mono);font-size:13px;font-weight:700;
+  padding:5px 8px;text-align:right;outline:none;transition:border-color .15s;
+}
+.param-input:focus{border-color:var(--accent);}
+.param-input::-webkit-inner-spin-button{opacity:.4;}
+.param-unit{font-family:var(--mono);font-size:10px;color:var(--muted);min-width:16px;}
+
+/* Result cards */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.rcard{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:10px 10px 8px;
+}
+.rcard .rl{font-size:9px;font-family:var(--mono);color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px;}
+.rcard .rv{font-family:var(--mono);font-size:15px;font-weight:700;line-height:1;}
+.rcard .ru{font-size:10px;font-weight:400;color:var(--muted);}
+.c-accent .rv{color:var(--accent);}
+.c-green .rv{color:var(--green);}
+.c-orange .rv{color:var(--orange);}
+.c-pink .rv{color:var(--pink);}
+.c-yellow .rv{color:var(--yellow);}
+.c-teal .rv{color:var(--teal);}
+
+/* Formula block */
+.formula-block{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:10px;font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--muted);
+}
+.formula-block .fl{color:var(--text);}
+
+/* Display toggles */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--muted);}
+.tog{width:32px;height:17px;background:var(--border);border-radius:9px;position:relative;cursor:pointer;border:none;transition:background .2s;flex-shrink:0;}
+.tog.on{background:var(--accent);}
+.tog::after{content:'';width:11px;height:11px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:left .2s;}
+.tog.on::after{left:18px;}
+
+.color-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--muted);}
+.color-swatches{display:flex;gap:5px;align-items:center;}
+.swatch{width:18px;height:18px;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:border-color .15s;flex-shrink:0;}
+.swatch.active{border-color:#fff;}
+input[type=color]{
+  width:26px;height:26px;border-radius:5px;border:2px solid var(--border);
+  background:none;cursor:pointer;padding:0;outline:none;overflow:hidden;
+}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+input[type=color]::-webkit-color-swatch{border:none;}
+input[type=color]{
+  width:26px;height:26px;border-radius:5px;border:2px solid var(--border);
+  background:none;cursor:pointer;padding:1px;outline:none;
+}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0;border-radius:3px;}
+input[type=color]::-webkit-color-swatch{border:none;border-radius:3px;}
+
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.1em;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+    </svg>
+    GÉO·3D
+  </div>
+  <div class="solid-tabs">
+    <button class="stab active" onclick="setSolid('cube')">Cube</button>
+    <button class="stab" onclick="setSolid('pave')">Pavé droit</button>
+    <button class="stab" onclick="setSolid('cylindre')">Cylindre</button>
+    <button class="stab" onclick="setSolid('cone')">Cône</button>
+    <button class="stab" onclick="setSolid('sphere')">Sphère</button>
+    <button class="stab" onclick="setSolid('pyramide')">Pyramide</button>
+    <button class="stab" onclick="setSolid('hemisphere')">Hémisphère</button>
+  </div>
+</header>
+
+<div class="main">
+  <div id="cv">
+    <div id="loading">CHARGEMENT…</div>
+    <div class="axes-legend">
+      <div class="ax"><div class="axbar" style="background:#ef5350"></div><span style="color:#ef5350">X</span></div>
+      <div class="ax"><div class="axbar" style="background:#66bb6a"></div><span style="color:#66bb6a">Y</span></div>
+      <div class="ax"><div class="axbar" style="background:#42a5f5"></div><span style="color:#42a5f5">Z</span></div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="ss">
+      <div class="st">Paramètres</div>
+      <div id="params-area"></div>
+    </div>
+
+    <div class="ss">
+      <div class="st">Mesures</div>
+      <div class="res-grid" id="results-area"></div>
+    </div>
+
+    <div class="ss">
+      <div class="st">Formules</div>
+      <div class="formula-block" id="formula-area"></div>
+    </div>
+
+    <div class="ss">
+      <div class="st">Affichage</div>
+      <div class="color-row">
+        <span>Couleur</span>
+        <div class="color-swatches" id="swatches">
+          <div class="swatch active" style="background:#5c9eff" onclick="setColorHex('#5c9eff',this)"></div>
+          <div class="swatch" style="background:#4ecb8d" onclick="setColorHex('#4ecb8d',this)"></div>
+          <div class="swatch" style="background:#f5a623" onclick="setColorHex('#f5a623',this)"></div>
+          <div class="swatch" style="background:#e87bb0" onclick="setColorHex('#e87bb0',this)"></div>
+          <div class="swatch" style="background:#f5e642" onclick="setColorHex('#f5e642',this)"></div>
+          <div class="swatch" style="background:#43d9c5" onclick="setColorHex('#43d9c5',this)"></div>
+          <input type="color" id="color-picker" value="#5c9eff" title="Couleur libre" oninput="setColorHex(this.value,null)">
+        </div>
+      </div>
+      <div class="tog-row">Grille<button class="tog on" id="tog-grid" onclick="toggleGrid()"></button></div>
+      <div class="tog-row">Axes<button class="tog on" id="tog-axes" onclick="toggleAxes()"></button></div>
+      <div class="tog-row">Filaire<button class="tog" id="tog-wire" onclick="toggleWire()"></button></div>
+      <div class="tog-row">Rotation auto<button class="tog on" id="tog-rot" onclick="toggleRot()"></button></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let scene, camera, renderer, solidMesh, wireMesh, gridHelper, axesHelper;
+let currentColor = 0x5c9eff;
+let showWire = false, showGrid = true, showAxes = true, autoRot = true;
+let isDrag = false, lastM = {x:0,y:0};
+let sph = {theta: Math.PI/5, phi: Math.PI/3.5, r: 7};
+let params = {};
+let currentSolid = 'cube';
+
+const SOLIDS = {
+  cube: {
+    label: 'Cube', icon: '⬛',
+    params: [{id:'a', label:'a', name:'Côté', min:.5, max:5, step:.1, def:2}],
+    geo: (p) => new THREE.BoxGeometry(p.a, p.a, p.a),
+    results: (p) => {
+      const a=p.a;
+      return [
+        {l:'Côté',v:fmt(a),u:'u',c:'c-accent'},
+        {l:'Volume',v:fmt(a**3),u:'u³',c:'c-green'},
+        {l:'Aire totale',v:fmt(6*a**2),u:'u²',c:'c-orange'},
+        {l:'Diagonale',v:fmt(a*Math.sqrt(3)),u:'u',c:'c-pink'},
+        {l:'Diag. face',v:fmt(a*Math.sqrt(2)),u:'u',c:'c-yellow'},
+        {l:'Arêtes',v:'12',u:'',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">V</span> = a³
+<span class="fl">A</span> = 6a²
+<span class="fl">d</span> = a√3
+<span class="fl">d_face</span> = a√2`
+  },
+
+  pave: {
+    label: 'Pavé droit', icon: '📦',
+    params: [
+      {id:'l', label:'l', name:'Longueur', min:.5, max:6, step:.1, def:3},
+      {id:'w', label:'w', name:'Largeur',  min:.5, max:6, step:.1, def:2},
+      {id:'h', label:'h', name:'Hauteur',  min:.5, max:6, step:.1, def:1.5},
+    ],
+    geo: (p) => new THREE.BoxGeometry(p.l, p.h, p.w),
+    results: (p) => {
+      const {l,w,h}=p;
+      return [
+        {l:'Volume',v:fmt(l*w*h),u:'u³',c:'c-green'},
+        {l:'Aire totale',v:fmt(2*(l*w+l*h+w*h)),u:'u²',c:'c-orange'},
+        {l:'Diagonale',v:fmt(Math.sqrt(l**2+w**2+h**2)),u:'u',c:'c-accent'},
+        {l:'Longueur',v:fmt(l),u:'u',c:'c-yellow'},
+        {l:'Largeur',v:fmt(w),u:'u',c:'c-pink'},
+        {l:'Hauteur',v:fmt(h),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">V</span> = l × w × h
+<span class="fl">A</span> = 2(lw + lh + wh)
+<span class="fl">d</span> = √(l²+w²+h²)`
+  },
+
+  cylindre: {
+    label: 'Cylindre', icon: '🥫',
+    params: [
+      {id:'r', label:'r', name:'Rayon', min:.3, max:4, step:.1, def:1.5},
+      {id:'h', label:'h', name:'Hauteur', min:.5, max:6, step:.1, def:3},
+    ],
+    geo: (p) => new THREE.CylinderGeometry(p.r, p.r, p.h, 48),
+    results: (p) => {
+      const {r,h}=p, pi=Math.PI;
+      return [
+        {l:'Volume',v:fmt(pi*r**2*h),u:'u³',c:'c-green'},
+        {l:'Aire lat.',v:fmt(2*pi*r*h),u:'u²',c:'c-orange'},
+        {l:'Aire base',v:fmt(pi*r**2),u:'u²',c:'c-yellow'},
+        {l:'Aire totale',v:fmt(2*pi*r*(r+h)),u:'u²',c:'c-accent'},
+        {l:'Rayon',v:fmt(r),u:'u',c:'c-pink'},
+        {l:'Hauteur',v:fmt(h),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">V</span> = π·r²·h
+<span class="fl">A_lat</span> = 2πrh
+<span class="fl">A_base</span> = πr²
+<span class="fl">A_tot</span> = 2πr(r+h)`
+  },
+
+  cone: {
+    label: 'Cône', icon: '🔺',
+    params: [
+      {id:'r', label:'r', name:'Rayon base', min:.3, max:4, step:.1, def:1.5},
+      {id:'h', label:'h', name:'Hauteur', min:.5, max:6, step:.1, def:3},
+    ],
+    geo: (p) => new THREE.ConeGeometry(p.r, p.h, 48),
+    results: (p) => {
+      const {r,h}=p, pi=Math.PI;
+      const l = Math.sqrt(r**2+h**2);
+      return [
+        {l:'Volume',v:fmt(pi*r**2*h/3),u:'u³',c:'c-green'},
+        {l:'Aire lat.',v:fmt(pi*r*l),u:'u²',c:'c-orange'},
+        {l:'Aire base',v:fmt(pi*r**2),u:'u²',c:'c-yellow'},
+        {l:'Aire totale',v:fmt(pi*r*(r+l)),u:'u²',c:'c-accent'},
+        {l:'Apothème',v:fmt(l),u:'u',c:'c-pink'},
+        {l:'Hauteur',v:fmt(h),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">l</span> = √(r²+h²)  (apothème)
+<span class="fl">V</span> = ⅓·π·r²·h
+<span class="fl">A_lat</span> = π·r·l
+<span class="fl">A_tot</span> = π·r·(r+l)`
+  },
+
+  sphere: {
+    label: 'Sphère', icon: '🌐',
+    params: [{id:'r', label:'r', name:'Rayon', min:.3, max:4, step:.1, def:2}],
+    geo: (p) => new THREE.SphereGeometry(p.r, 48, 48),
+    results: (p) => {
+      const {r}=p, pi=Math.PI;
+      return [
+        {l:'Volume',v:fmt(4/3*pi*r**3),u:'u³',c:'c-green'},
+        {l:'Aire',v:fmt(4*pi*r**2),u:'u²',c:'c-orange'},
+        {l:'Rayon',v:fmt(r),u:'u',c:'c-accent'},
+        {l:'Diamètre',v:fmt(2*r),u:'u',c:'c-pink'},
+        {l:'Cir. grand',v:fmt(2*pi*r),u:'u',c:'c-yellow'},
+        {l:'Cir. ½',v:fmt(pi*r),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">V</span> = (4/3)·π·r³
+<span class="fl">A</span> = 4·π·r²
+<span class="fl">C</span> = 2·π·r`
+  },
+
+  pyramide: {
+    label: 'Pyramide', icon: '🔷',
+    params: [
+      {id:'a', label:'a', name:'Base (côté)', min:.5, max:5, step:.1, def:2.5},
+      {id:'h', label:'h', name:'Hauteur', min:.5, max:6, step:.1, def:3},
+    ],
+    geo: (p) => {
+      const {a,h}=p;
+      const geo = new THREE.BufferGeometry();
+      const half=a/2;
+      const verts = new Float32Array([
+        -half,0,-half,  half,0,-half,  half,0,half,  -half,0,half,
+        0,h,0,
+      ]);
+      const idx = [
+        0,1,2, 0,2,3,
+        0,4,1, 1,4,2, 2,4,3, 3,4,0,
+      ];
+      geo.setAttribute('position', new THREE.BufferAttribute(verts,3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      geo.translate(0,-h/2,0);
+      return geo;
+    },
+    results: (p) => {
+      const {a,h}=p;
+      const apo = Math.sqrt(h**2+(a/2)**2);
+      const lat = 4*(0.5*a*apo);
+      return [
+        {l:'Volume',v:fmt(a**2*h/3),u:'u³',c:'c-green'},
+        {l:'Aire base',v:fmt(a**2),u:'u²',c:'c-orange'},
+        {l:'Aire lat.',v:fmt(lat),u:'u²',c:'c-yellow'},
+        {l:'Aire totale',v:fmt(a**2+lat),u:'u²',c:'c-accent'},
+        {l:'Apothème',v:fmt(apo),u:'u',c:'c-pink'},
+        {l:'Hauteur',v:fmt(h),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">apo</span> = √(h²+(a/2)²)
+<span class="fl">V</span> = (1/3)·a²·h
+<span class="fl">A_lat</span> = 4×(½·a·apo)
+<span class="fl">A_tot</span> = a²+A_lat`
+  },
+
+  hemisphere: {
+    label: 'Hémisphère', icon: '🌓',
+    params: [{id:'r', label:'r', name:'Rayon', min:.3, max:4, step:.1, def:2}],
+    geo: (p) => {
+      const geo = new THREE.SphereGeometry(p.r, 48, 48, 0, Math.PI*2, 0, Math.PI/2);
+      geo.translate(0, -p.r/2, 0);
+      return geo;
+    },
+    results: (p) => {
+      const {r}=p, pi=Math.PI;
+      return [
+        {l:'Volume',v:fmt(2/3*pi*r**3),u:'u³',c:'c-green'},
+        {l:'Aire courbe',v:fmt(2*pi*r**2),u:'u²',c:'c-orange'},
+        {l:'Aire base',v:fmt(pi*r**2),u:'u²',c:'c-yellow'},
+        {l:'Aire totale',v:fmt(3*pi*r**2),u:'u²',c:'c-accent'},
+        {l:'Rayon',v:fmt(r),u:'u',c:'c-pink'},
+        {l:'Diamètre',v:fmt(2*r),u:'u',c:'c-teal'},
+      ];
+    },
+    formulas: `<span class="fl">V</span> = (2/3)·π·r³
+<span class="fl">A_courbe</span> = 2·π·r²
+<span class="fl">A_base</span> = π·r²
+<span class="fl">A_tot</span> = 3·π·r²`
+  }
+};
+
+function fmt(v){return v.toFixed(3);}
+
+function init(){
+  const container=document.getElementById('cv');
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x0b0d12);
+
+  camera=new THREE.PerspectiveCamera(40, container.clientWidth/container.clientHeight, .1, 200);
+  updateCam();
+
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff,.5));
+  const dl=new THREE.DirectionalLight(0xffffff,1);
+  dl.position.set(8,16,8);
+  scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0x8899ff,.3);
+  dl2.position.set(-8,-5,-8);
+  scene.add(dl2);
+
+  gridHelper=new THREE.GridHelper(20,20,0x252b3d,0x1a1e2a);
+  scene.add(gridHelper);
+  axesHelper=new THREE.AxesHelper(5);
+  scene.add(axesHelper);
+
+  renderer.domElement.addEventListener('mousedown',e=>{isDrag=false;lastM={x:e.clientX,y:e.clientY};});
+  renderer.domElement.addEventListener('mousemove',e=>{
+    if(e.buttons){
+      isDrag=true;
+      const dx=e.clientX-lastM.x, dy=e.clientY-lastM.y;
+      sph.theta-=dx*.008;
+      sph.phi=Math.max(.05,Math.min(Math.PI-.05,sph.phi+dy*.008));
+      updateCam();
+      lastM={x:e.clientX,y:e.clientY};
+    }
+  });
+  renderer.domElement.addEventListener('wheel',e=>{
+    sph.r=Math.max(2,Math.min(25,sph.r+e.deltaY*.03));
+    updateCam();
+  });
+  renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('resize',()=>{
+    const c=document.getElementById('cv');
+    camera.aspect=c.clientWidth/c.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(c.clientWidth,c.clientHeight);
+  });
+
+  setSolid('cube');
+  document.getElementById('loading').style.display='none';
+  animate();
+}
+
+function updateCam(){
+  camera.position.set(
+    sph.r*Math.sin(sph.phi)*Math.sin(sph.theta),
+    sph.r*Math.cos(sph.phi),
+    sph.r*Math.sin(sph.phi)*Math.cos(sph.theta)
+  );
+  camera.lookAt(0,0,0);
+}
+
+function setSolid(id){
+  currentSolid=id;
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(b=>{if(b.textContent.trim()===SOLIDS[id].label)b.classList.add('active');});
+
+  const def=SOLIDS[id];
+  params={};
+  def.params.forEach(p=>params[p.id]=p.def);
+
+  renderParams();
+  renderFormulas();
+  buildMesh();
+  renderResults();
+}
+
+function renderParams(){
+  const def=SOLIDS[currentSolid];
+  const area=document.getElementById('params-area');
+  area.innerHTML='';
+  def.params.forEach(p=>{
+    const row=document.createElement('div');
+    row.className='param-row';
+    row.innerHTML=`
+      <span class="param-label">${p.label}</span>
+      <span class="param-name">${p.name}</span>
+      <input class="param-input" type="number" min="${p.min}" max="99" step="${p.step}" value="${p.def}"
+        oninput="updateParam('${p.id}',Math.max(${p.min},+this.value||${p.min}))">
+      <span class="param-unit">u</span>
+    `;
+    area.appendChild(row);
+  });
+}
+
+function renderFormulas(){
+  document.getElementById('formula-area').innerHTML=SOLIDS[currentSolid].formulas;
+}
+
+function renderResults(){
+  const def=SOLIDS[currentSolid];
+  const res=def.results(params);
+  const area=document.getElementById('results-area');
+  area.innerHTML=res.map(r=>`
+    <div class="rcard ${r.c}">
+      <div class="rl">${r.l}</div>
+      <div class="rv">${r.v} <span class="ru">${r.u}</span></div>
+    </div>
+  `).join('');
+}
+
+function updateParam(id, val){
+  params[id]=val;
+  buildMesh();
+  renderResults();
+}
+
+function buildMesh(){
+  if(solidMesh){scene.remove(solidMesh);solidMesh=null;}
+  if(wireMesh){scene.remove(wireMesh);wireMesh=null;}
+
+  const def=SOLIDS[currentSolid];
+  const geo=def.geo(params);
+
+  const mat=new THREE.MeshPhongMaterial({color:currentColor,transparent:true,opacity:.85,shininess:80});
+  solidMesh=new THREE.Mesh(geo,mat);
+  scene.add(solidMesh);
+
+  const wireMat=new THREE.MeshBasicMaterial({color:currentColor,wireframe:true,opacity:.25,transparent:true});
+  wireMesh=new THREE.Mesh(geo.clone(),wireMat);
+  wireMesh.visible=showWire;
+  scene.add(wireMesh);
+}
+
+function setColorHex(hexStr, el){
+  const hex=parseInt(hexStr.replace('#',''),16);
+  currentColor=hex;
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('color-picker').value=hexStr.length===7?hexStr:'#5c9eff';
+  if(solidMesh)solidMesh.material.color.setHex(hex);
+  if(wireMesh)wireMesh.material.color.setHex(hex);
+}
+function setColor(hex,el){setColorHex('#'+hex.toString(16).padStart(6,'0'),el);}
+
+function toggleGrid(){showGrid=!showGrid;gridHelper.visible=showGrid;document.getElementById('tog-grid').classList.toggle('on',showGrid);}
+function toggleAxes(){showAxes=!showAxes;axesHelper.visible=showAxes;document.getElementById('tog-axes').classList.toggle('on',showAxes);}
+function toggleWire(){
+  showWire=!showWire;
+  if(wireMesh)wireMesh.visible=showWire;
+  if(solidMesh)solidMesh.material.opacity=showWire?.5:.85;
+  document.getElementById('tog-wire').classList.toggle('on',showWire);
+}
+function toggleRot(){autoRot=!autoRot;document.getElementById('tog-rot').classList.toggle('on',autoRot);}
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(autoRot){sph.theta+=.003;updateCam();}
+  renderer.render(scene,camera);
+}
+
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
